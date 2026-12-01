@@ -10,7 +10,7 @@ import {
   type OpenmrsResource,
   type Visit,
 } from '@openmrs/esm-framework';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import useSWRImmutable from 'swr/immutable';
 import useSWRInfinite from 'swr/infinite';
 import { type TFunction } from 'i18next';
@@ -218,6 +218,104 @@ export const withUnit = (label: string, unit: string | null | undefined) => {
 let vitalsHooksCounter = 0;
 const vitalsHooksMutates = new Map<number, ReturnType<typeof useSWRInfinite<VitalsFetchResponse>>['mutate']>();
 
+// A form saved through the form engine (or the partograph) refreshes the chart by revalidating the
+// plain-string SWR keys that name the patient's encounters. SWR's key filters skip `useSWRInfinite`
+// keys, so the vitals hooks would keep their old readings until the page was reloaded. Each hook
+// therefore also watches a small encounter key (see `useRefreshOnEncounterChange`); when it is
+// revalidated, the hooks of that patient are refreshed here, once per distinct infinite key, so that
+// several widgets showing the same vitals do not each fetch them again.
+const vitalsHooksRefreshers = new Map<
+  number,
+  { patientUuid: string; key: string; mutate: ReturnType<typeof useSWRInfinite<VitalsFetchResponse>>['mutate'] }
+>();
+
+/**
+ * Sent by esm-uvl-partograph-app when its form saves a reading; `detail.patientUuid` names the patient.
+ */
+export const partographSavedEvent = 'uvl-partograph-reading-saved';
+
+/**
+ * Refreshes the mounted vitals and biometrics hooks of a patient.
+ * @internal
+ */
+export function refreshVitalsAndBiometrics(patientUuid: string) {
+  const refreshed = new Set<string>();
+  vitalsHooksRefreshers.forEach(({ patientUuid: hookPatientUuid, key, mutate }) => {
+    if (hookPatientUuid === patientUuid && !refreshed.has(key)) {
+      refreshed.add(key);
+      mutate();
+    }
+  });
+}
+
+function handlePartographSaved(event: Event) {
+  const patientUuid = (event as CustomEvent<{ patientUuid?: string }>).detail?.patientUuid;
+  if (patientUuid) {
+    refreshVitalsAndBiometrics(patientUuid);
+  }
+}
+
+/**
+ * The key a hook watches to learn that a form has saved an encounter for the patient. It matches the
+ * filter of `invalidatePatientEncounters` (esm-patient-common-lib), which the form engine runs after
+ * a save. `limit=1` and `v=custom:(uuid)` keep its request as small as possible.
+ * @internal
+ */
+export function getEncounterChangeKey(patientUuid: string) {
+  return `${restBaseUrl}/encounter?patient=${patientUuid}&v=custom:(uuid)&limit=1`;
+}
+
+/**
+ * Registers a vitals hook's mutator so that a form save, or a partograph reading, refreshes it.
+ * The encounter key is fetched once when it is first needed and again only when something revalidates
+ * it: no focus, reconnect or error-retry revalidation, and a hook mounted on a cached key does not
+ * fetch it again. The first load of the key does not refresh the vitals, which are loading anyway.
+ */
+function useRefreshOnEncounterChange(
+  patientUuid: string,
+  key: string,
+  mutate: ReturnType<typeof useSWRInfinite<VitalsFetchResponse>>['mutate'],
+) {
+  const { cache } = useSWRConfig();
+  const encounterChangeKey = patientUuid ? getEncounterChangeKey(patientUuid) : null;
+
+  const fetchEncounterChange = useCallback(
+    (url: string) => {
+      // A key already loaded (or already failed) is being revalidated: something saved an encounter
+      const state = cache.get(url);
+      if (state?.data !== undefined || state?.error !== undefined) {
+        refreshVitalsAndBiometrics(patientUuid);
+      }
+      return openmrsFetch<unknown>(url);
+    },
+    [cache, patientUuid],
+  );
+
+  useSWR(encounterChangeKey, fetchEncounterChange, {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+    revalidateIfStale: false,
+    shouldRetryOnError: false,
+  });
+
+  useEffect(() => {
+    if (!patientUuid) {
+      return;
+    }
+    const index = ++vitalsHooksCounter;
+    if (vitalsHooksRefreshers.size === 0) {
+      window.addEventListener(partographSavedEvent, handlePartographSaved);
+    }
+    vitalsHooksRefreshers.set(index, { patientUuid, key, mutate });
+    return () => {
+      vitalsHooksRefreshers.delete(index);
+      if (vitalsHooksRefreshers.size === 0) {
+        window.removeEventListener(partographSavedEvent, handlePartographSaved);
+      }
+    };
+  }, [patientUuid, key, mutate]);
+}
+
 /**
  * Hook to get concepts for vitals, biometrics or both
  */
@@ -303,6 +401,8 @@ export function useVitalsAndBiometrics(patientUuid: string, mode: VitalsAndBiome
       vitalsHooksMutates.delete(index);
     };
   }, [mutate]);
+
+  useRefreshOnEncounterChange(patientUuid, `${mode}|${patientUuid}|${conceptUuids.join(',')}`, mutate);
 
   const getVitalsMapKey = useCallback(
     (conceptUuid: string): string => {
