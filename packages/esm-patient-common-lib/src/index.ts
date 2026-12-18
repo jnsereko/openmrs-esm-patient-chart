@@ -2,6 +2,7 @@ export * from './attachments';
 export * from './cards';
 export * from './compare';
 export * from './dashboards/createDashboardLink';
+export * from './decimal-text-input';
 export * from './empty-state';
 export * from './encounter-datetime';
 export * from './error-state';

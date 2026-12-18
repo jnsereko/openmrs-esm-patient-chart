@@ -447,7 +447,7 @@ describe('LabResultsForm', () => {
     });
     render(<LabResultsForm {...testProps} />);
 
-    const input = screen.getByRole('spinbutton', {
+    const input = screen.getByRole('textbox', {
       name: /Test Concept/i,
     });
     await user.type(input, '50.5');
@@ -458,6 +458,60 @@ describe('LabResultsForm', () => {
     await waitFor(() => {
       expect(screen.queryByText('Test Concept must be a whole number')).not.toBeInTheDocument();
     });
+  });
+
+  test.each(['4.5', '4,5'])('accepts "%s" typed in a numeric result as a decimal', async (typed) => {
+    const user = userEvent.setup();
+    mockUseOrderConceptByUuids.mockReturnValue({
+      concepts: [
+        {
+          uuid: 'concept-uuid',
+          display: 'Test Concept',
+          setMembers: [],
+          datatype: { display: 'Numeric', hl7Abbreviation: 'NM' },
+          hiAbsolute: 4.6,
+          lowAbsolute: 4.4,
+          lowCritical: null,
+          lowNormal: null,
+          hiCritical: null,
+          hiNormal: null,
+          units: 'mg/dL',
+          allowDecimal: true,
+        },
+      ] as LabOrderConcept[],
+      isLoading: false,
+      error: null,
+      isValidating: false,
+      mutate: vi.fn(),
+    });
+    render(<LabResultsForm {...testProps} />);
+
+    const input = screen.getByRole('textbox', { name: /Test Concept/i });
+    expect(input).toHaveAttribute('inputmode', 'decimal');
+    await user.type(input, typed);
+    expect(input).toHaveValue(typed);
+
+    // 4.5 is the only reading of the text that falls within the 4.4 - 4.6 range
+    await user.click(screen.getByRole('button', { name: /Save and close/i }));
+    await waitFor(() => {
+      expect(screen.queryByText(/Test Concept must be between/i)).not.toBeInTheDocument();
+    });
+
+    // The range check does run on the number: 4.7 is refused
+    await user.clear(input);
+    await user.type(input, typed.replace('5', '7'));
+    await user.click(screen.getByRole('button', { name: /Save and close/i }));
+    expect(await screen.findByText(/Test Concept must be between/i)).toBeInTheDocument();
+  });
+
+  test('ignores letters and a second decimal separator in a numeric result', async () => {
+    const user = userEvent.setup();
+    render(<LabResultsForm {...testProps} />);
+
+    const input = await screen.findByLabelText(`Test Concept (0 - 100 mg/dL)`);
+    await user.type(input, '4a5,6.7');
+
+    expect(input).toHaveValue('45,67');
   });
 
   test('validate when we have a concept with allowDecimal set to null', async () => {
@@ -528,7 +582,7 @@ describe('LabResultsForm', () => {
     });
     render(<LabResultsForm {...testProps} />);
 
-    const input = screen.getByRole('spinbutton', {
+    const input = screen.getByRole('textbox', {
       name: /Test Concept/i,
     });
     await user.type(input, '150');
@@ -566,7 +620,7 @@ describe('LabResultsForm', () => {
     });
     render(<LabResultsForm {...testProps} />);
 
-    const input = screen.getByRole('spinbutton', {
+    const input = screen.getByRole('textbox', {
       name: /Test Concept/i,
     });
     await user.type(input, '-50');
@@ -1229,7 +1283,7 @@ describe('LabResultsForm', () => {
     render(<LabResultsForm {...testProps} />);
 
     const input = await screen.findByLabelText(`Test Concept (0 - 100 mg/dL)`);
-    await waitFor(() => expect(input).toHaveValue(60));
+    await waitFor(() => expect(input).toHaveValue('60'));
     await user.clear(input);
     await user.type(input, '65');
     await user.click(screen.getByRole('button', { name: /Save and close/i }));
@@ -1342,7 +1396,7 @@ describe('LabResultsForm', () => {
 
     const firstInput = await screen.findByLabelText('First Concept (0 - 100 mg/dL)');
     const secondInput = screen.getByLabelText('Second Concept (0 - 100 mg/dL)');
-    await waitFor(() => expect(secondInput).toHaveValue(70));
+    await waitFor(() => expect(secondInput).toHaveValue('70'));
     await user.clear(firstInput);
     await user.clear(secondInput);
     await user.type(secondInput, '75');
@@ -1449,7 +1503,7 @@ describe('LabResultsForm', () => {
     });
     rerender(<LabResultsForm {...testProps} />);
 
-    await waitFor(() => expect(screen.getByLabelText(`Test Concept (0 - 100 mg/dL)`)).toHaveValue(65));
+    await waitFor(() => expect(screen.getByLabelText(`Test Concept (0 - 100 mg/dL)`)).toHaveValue('65'));
 
     mockFetchSavedLabResults.mockResolvedValueOnce([savedResult]);
     await user.click(screen.getByRole('button', { name: /Save and close/i }));

@@ -24,6 +24,7 @@ import { capitalize } from 'lodash-es';
 import { type Control, Controller, type FieldErrors, type SetValueConfig, useController } from 'react-hook-form';
 import type {
   CommonMedicationValueCoded,
+  DecimalTextInputProps,
   DosingUnit,
   Drug,
   DrugOrderBasketItem,
@@ -32,6 +33,7 @@ import type {
   MedicationRoute,
   QuantityUnit,
 } from '@openmrs/esm-patient-common-lib';
+import { DecimalTextInput, usePatientIdentifier } from '@openmrs/esm-patient-common-lib';
 import {
   AddIcon,
   age,
@@ -44,7 +46,6 @@ import {
   Workspace2,
   type Visit,
 } from '@openmrs/esm-framework';
-import { usePatientIdentifier } from '@openmrs/esm-patient-common-lib';
 import { useMedicationOrders, useRequireOutpatientQuantity } from '../api';
 import { useOrderConfig } from '../api/order-config';
 import { type ConfigObject } from '../config-schema';
@@ -550,19 +551,14 @@ export function DrugOrderForm({
                   <Grid className={styles.gridRow}>
                     <Column lg={8} md={4} sm={4} className={styles.linkedInput}>
                       <InputWrapper>
-                        <div className={styles.numberInput}>
-                          <ControlledFieldInput
-                            control={control}
-                            type="number"
-                            name="dosage"
-                            id="doseSelection"
-                            placeholder={t('editDoseComboBoxPlaceholder', 'Dose')}
-                            label={t('editDoseComboBoxTitle', 'Dose')}
-                            min={0.01}
-                            hideSteppers={true}
-                            step={0.01}
-                          />
-                        </div>
+                        <ControlledFieldInput
+                          control={control}
+                          type="decimal"
+                          name="dosage"
+                          id="doseSelection"
+                          placeholder={t('editDoseComboBoxPlaceholder', 'Dose')}
+                          labelText={t('editDoseComboBoxTitle', 'Dose')}
+                        />
                       </InputWrapper>
                     </Column>
                     <Column lg={8} md={4} sm={4}>
@@ -739,20 +735,15 @@ export function DrugOrderForm({
               <Grid className={classNames(styles.gridRow, styles.topAlignedGridRow)}>
                 <Column lg={8} md={3} sm={4}>
                   <InputWrapper>
-                    <div className={styles.numberInput}>
-                      <ControlledFieldInput
-                        control={control}
-                        name="pillsDispensed"
-                        type="number"
-                        id="quantityDispensed"
-                        label={t('quantityToDispense', 'Quantity to dispense')}
-                        min={0}
-                        hideSteppers
-                        allowEmpty
-                        getValues={getValues}
-                        handleAfterChange={handleQuantityAfterChange}
-                      />
-                    </div>
+                    <ControlledFieldInput
+                      control={control}
+                      name="pillsDispensed"
+                      type="decimal"
+                      id="quantityDispensed"
+                      labelText={t('quantityToDispense', 'Quantity to dispense')}
+                      getValues={getValues}
+                      handleAfterChange={handleQuantityAfterChange}
+                    />
                     {requireOutpatientQuantity &&
                       (isManualOverride
                         ? calculatedQuantity != null &&
@@ -942,7 +933,7 @@ const CustomNumberInput = ({ setValue, control, name, labelText, isTablet, ...in
 interface BaseControlledFieldInputProps {
   control: Control<MedicationOrderFormData>;
   name: keyof MedicationOrderFormData;
-  type: 'number' | 'toggle' | 'checkbox' | 'textArea' | 'textInput' | 'comboBox';
+  type: 'number' | 'decimal' | 'toggle' | 'checkbox' | 'textArea' | 'textInput' | 'comboBox';
   getValues?: (name: keyof MedicationOrderFormData) => any;
   handleAfterChange?: (newValue: any, prevValue: any) => void;
 }
@@ -950,6 +941,7 @@ interface BaseControlledFieldInputProps {
 type ControlledFieldInputProps = BaseControlledFieldInputProps &
   (
     | ({ type: 'number' } & Omit<ComponentProps<typeof NumberInput>, 'onChange' | 'onBlur' | 'value' | 'ref'>)
+    | ({ type: 'decimal' } & Omit<DecimalTextInputProps, 'onChange' | 'onBlur' | 'value' | 'ref'>)
     | ({ type: 'toggle' } & Omit<ComponentProps<typeof Toggle>, 'onChange' | 'onBlur' | 'toggled' | 'ref'>)
     | ({ type: 'checkbox' } & Omit<ComponentProps<typeof Checkbox>, 'onChange' | 'onBlur' | 'checked' | 'ref'> & {
           labelText: string;
@@ -1032,6 +1024,21 @@ const ControlledFieldInput = ({
           size={isTablet ? 'md' : 'sm'}
           value={typeof value === 'number' ? value : ''}
           {...numberInputProps}
+        />
+      );
+    }
+
+    if (type === 'decimal') {
+      const decimalInputProps = restProps as Omit<DecimalTextInputProps, 'onChange' | 'onBlur' | 'value' | 'ref'>;
+      return (
+        <DecimalTextInput
+          className={fieldErrorStyles}
+          onBlur={onBlur}
+          onChange={(number) => handleChange(number ?? null)}
+          ref={ref}
+          size={isTablet ? 'md' : 'sm'}
+          value={value}
+          {...decimalInputProps}
         />
       );
     }

@@ -286,7 +286,7 @@ describe('AddDrugOrderWorkspace drug search', () => {
     expect(screen.getByText(/Order Form/i)).toBeInTheDocument();
 
     // Clear the pre-filled dose value and enter 0
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '0');
     await user.click(screen.getByText(/Save order/i));

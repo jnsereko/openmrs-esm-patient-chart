@@ -195,7 +195,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     const user = userEvent.setup();
     renderDrugOrderForm(createNewOrderBasketItem());
 
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -212,17 +212,45 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(screen.getByText('Days'));
 
     await waitFor(() => {
-      const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
-      expect(quantityInput).toHaveValue(14);
+      const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
+      expect(quantityInput).toHaveValue('14');
     });
     expect(screen.getByText(/auto-calculated/i)).toBeInTheDocument();
+  });
+
+  it.each(['2.5', '2,5'])('reads a dose typed as "%s" as 2.5', async (typed) => {
+    const user = userEvent.setup();
+    renderDrugOrderForm(createNewOrderBasketItem());
+
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
+    expect(doseInput).toHaveAttribute('inputmode', 'decimal');
+    await user.clear(doseInput);
+    await user.type(doseInput, typed);
+    expect(doseInput).toHaveValue(typed);
+
+    const frequencyCombobox = screen.getByRole('combobox', { name: /frequency/i });
+    await user.click(frequencyCombobox);
+    await user.click(screen.getByText('Twice daily'));
+
+    const durationInput = screen.getByRole('spinbutton', { name: /duration/i });
+    await user.clear(durationInput);
+    await user.type(durationInput, '7');
+
+    const durationUnitCombobox = screen.getByRole('combobox', { name: /duration unit/i });
+    await user.click(durationUnitCombobox);
+    await user.click(screen.getByText('Days'));
+
+    // 2.5 twice daily for 7 days
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('35');
+    });
   });
 
   it('auto-calculates with weekly duration units', async () => {
     const user = userEvent.setup();
     renderDrugOrderForm(createNewOrderBasketItem());
 
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '3');
 
@@ -240,8 +268,8 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
 
     // 3 × 2.0 × 7 = 42
     await waitFor(() => {
-      const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
-      expect(quantityInput).toHaveValue(42);
+      const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
+      expect(quantityInput).toHaveValue('42');
     });
   });
 
@@ -250,7 +278,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     renderDrugOrderForm(createNewOrderBasketItem());
 
     // Fill all inputs
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -267,14 +295,14 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(screen.getByText('Days'));
 
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(14);
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('14');
     });
 
     // Clear the duration
     await user.clear(durationInput);
 
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).not.toHaveValue();
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).not.toHaveValue();
     });
   });
 
@@ -283,7 +311,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     renderDrugOrderForm(createNewOrderBasketItem());
 
     // Fill all inputs
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -300,7 +328,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(screen.getByText('Days'));
 
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(14);
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('14');
     });
 
     // Check PRN
@@ -308,7 +336,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(prnCheckbox);
 
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).not.toHaveValue();
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).not.toHaveValue();
     });
     expect(screen.queryByText(/auto-calculated/i)).not.toBeInTheDocument();
   });
@@ -322,7 +350,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(freeTextToggle);
 
     // The quantity input should remain empty
-    const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
+    const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
     expect(quantityInput).not.toHaveValue();
     expect(screen.queryByText(/auto-calculated/i)).not.toBeInTheDocument();
   });
@@ -368,7 +396,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     const user = userEvent.setup();
     renderDrugOrderForm(createNewOrderBasketItem());
 
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -382,7 +410,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.type(freeTextDosage, 'Take one tablet when needed');
 
     await user.click(freeTextToggle);
-    expect(screen.getByRole('spinbutton', { name: /dose/i })).toHaveValue(1);
+    expect(screen.getByRole('textbox', { name: /dose/i })).toHaveValue('1');
     expect(screen.getByPlaceholderText(/additional dosing instructions/i)).toHaveValue('Take after eating');
 
     await user.click(freeTextToggle);
@@ -441,7 +469,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(patientInstructions).toHaveValue('Take after eating');
     expect(indication).toHaveValue('Pain');
-    expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(7);
+    expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('7');
     expect(screen.getByRole('combobox', { name: /quantity unit/i })).toHaveValue('Tablet');
     expect(screen.getByRole('spinbutton', { name: /prescription refills/i })).toHaveValue(0);
   });
@@ -451,7 +479,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     renderDrugOrderForm(createNewOrderBasketItem());
 
     // Fill all inputs
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -468,7 +496,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(screen.getByText('Days'));
 
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(14);
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('14');
     });
 
     // Change quantity unit to something different from dose unit (Tablet)
@@ -478,7 +506,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(screen.getByText('Application'));
 
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).not.toHaveValue();
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).not.toHaveValue();
     });
   });
 
@@ -487,7 +515,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     renderDrugOrderForm(createNewOrderBasketItem());
 
     // Fill all inputs to trigger auto-calc
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -503,9 +531,9 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(durationUnitCombobox);
     await user.click(screen.getByText('Days'));
 
-    const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
+    const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(14);
+      expect(quantityInput).toHaveValue('14');
     });
 
     // Manually edit quantity
@@ -513,7 +541,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.type(quantityInput, '20');
 
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(20);
+      expect(quantityInput).toHaveValue('20');
     });
     expect(screen.queryByText(/auto-calculated/i)).not.toBeInTheDocument();
     expect(screen.getByText(/apply calculated quantity \(14\)/i)).toBeInTheDocument();
@@ -524,7 +552,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     renderDrugOrderForm(createNewOrderBasketItem());
 
     // Fill all inputs
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -540,9 +568,9 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(durationUnitCombobox);
     await user.click(screen.getByText('Days'));
 
-    const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
+    const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(14);
+      expect(quantityInput).toHaveValue('14');
     });
 
     // Manual edit
@@ -550,7 +578,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.type(quantityInput, '20');
 
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(20);
+      expect(quantityInput).toHaveValue('20');
     });
 
     // Change duration — manual value should be preserved, recalculate link should update
@@ -559,7 +587,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
 
     // Quantity stays at 20 (manual override is sticky)
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(20);
+      expect(quantityInput).toHaveValue('20');
     });
     // Recalculate link shows the would-be value: 1 × 2.0 × 14 = 28
     expect(screen.getByText(/apply calculated quantity \(28\)/i)).toBeInTheDocument();
@@ -570,7 +598,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     renderDrugOrderForm(createNewOrderBasketItem());
 
     // Fill all inputs
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -586,9 +614,9 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(durationUnitCombobox);
     await user.click(screen.getByText('Days'));
 
-    const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
+    const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(14);
+      expect(quantityInput).toHaveValue('14');
     });
 
     // Manual edit
@@ -596,14 +624,14 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.type(quantityInput, '20');
 
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(20);
+      expect(quantityInput).toHaveValue('20');
     });
 
     // Click recalculate
     await user.click(screen.getByText(/apply calculated quantity \(14\)/i));
 
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(14);
+      expect(quantityInput).toHaveValue('14');
     });
     expect(screen.getByText(/auto-calculated/i)).toBeInTheDocument();
     expect(screen.queryByText(/apply calculated quantity/i)).not.toBeInTheDocument();
@@ -614,7 +642,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     renderDrugOrderForm(createNewOrderBasketItem());
 
     // Fill all inputs
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -630,9 +658,9 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(durationUnitCombobox);
     await user.click(screen.getByText('Days'));
 
-    const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
+    const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(14);
+      expect(quantityInput).toHaveValue('14');
     });
 
     // Manual edit
@@ -640,14 +668,14 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.type(quantityInput, '20');
 
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(20);
+      expect(quantityInput).toHaveValue('20');
     });
 
     // Clear the quantity field — should stay empty (manual override is sticky)
     await user.clear(quantityInput);
 
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(null);
+      expect(quantityInput).toHaveValue('');
     });
     expect(screen.getByText(/apply calculated quantity \(14\)/i)).toBeInTheDocument();
   });
@@ -669,8 +697,8 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     });
     renderDrugOrderForm(item);
 
-    const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
-    expect(quantityInput).toHaveValue(14);
+    const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
+    expect(quantityInput).toHaveValue('14');
     expect(screen.getByText(/auto-calculated/i)).toBeInTheDocument();
 
     // Changing duration should auto-update quantity (not show recalculate link)
@@ -680,7 +708,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
 
     // 1 × 2.0 × 14 = 28
     await waitFor(() => {
-      expect(quantityInput).toHaveValue(28);
+      expect(quantityInput).toHaveValue('28');
     });
     expect(screen.getByText(/auto-calculated/i)).toBeInTheDocument();
     expect(screen.queryByText(/apply calculated quantity/i)).not.toBeInTheDocument();
@@ -707,7 +735,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     // Quantity is preserved from the existing order until the clinician applies the
     // calculated quantity.
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(30);
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('30');
     });
     expect(screen.queryByText(/auto-calculated/i)).not.toBeInTheDocument();
   });
@@ -734,7 +762,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
       renderDrugOrderForm(item);
 
       await waitFor(() => {
-        expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(5);
+        expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('5');
       });
       expect(screen.queryByText(/apply calculated quantity/i)).not.toBeInTheDocument();
 
@@ -743,7 +771,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
       await user.type(durationInput, '7');
 
       await waitFor(() => {
-        expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(5);
+        expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('5');
       });
       expect(screen.getByText(/apply calculated quantity \(7\)/i)).toBeInTheDocument();
     },
@@ -769,7 +797,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     renderDrugOrderForm(item);
 
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(30);
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('30');
     });
 
     // Re-select a frequency that has frequencyPerDay — clear first so all options appear
@@ -780,7 +808,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     // Quantity is preserved — manual override is sticky for REVISE orders.
     // Recalculate link shows the would-be value: 1 × 2.0 × 7 = 14
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(30);
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('30');
     });
     expect(screen.getByText(/apply calculated quantity \(14\)/i)).toBeInTheDocument();
 
@@ -788,7 +816,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(screen.getByText(/apply calculated quantity \(14\)/i));
 
     await waitFor(() => {
-      expect(screen.getByRole('spinbutton', { name: /quantity to dispense/i })).toHaveValue(14);
+      expect(screen.getByRole('textbox', { name: /quantity to dispense/i })).toHaveValue('14');
     });
     expect(screen.getByText(/auto-calculated/i)).toBeInTheDocument();
   });
@@ -802,7 +830,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     });
     renderDrugOrderForm(createNewOrderBasketItem());
 
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
@@ -818,7 +846,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     await user.click(durationUnitCombobox);
     await user.click(screen.getByText('Days'));
 
-    const quantityInput = screen.getByRole('spinbutton', { name: /quantity to dispense/i });
+    const quantityInput = screen.getByRole('textbox', { name: /quantity to dispense/i });
     // Quantity should remain empty — auto-calc is disabled
     await waitFor(() => {
       expect(quantityInput).not.toHaveValue();
@@ -837,7 +865,7 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     const user = userEvent.setup();
     renderDrugOrderForm(createNewOrderBasketItem());
 
-    const doseInput = screen.getByRole('spinbutton', { name: /dose/i });
+    const doseInput = screen.getByRole('textbox', { name: /dose/i });
     await user.clear(doseInput);
     await user.type(doseInput, '1');
 
