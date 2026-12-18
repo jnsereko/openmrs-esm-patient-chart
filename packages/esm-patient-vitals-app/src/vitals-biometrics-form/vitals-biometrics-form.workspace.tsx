@@ -89,6 +89,9 @@ const VitalsAndBiometricsForm: React.FC<
   const useMuacColorStatus = config.vitals.useMuacColors;
 
   const session = useSession();
+  // Only a new encounter is given a location; an edit leaves the encounter's location alone
+  const encounterLocationUuid =
+    (config.vitals.useVisitLocationForNewEncounters && visitContext?.location?.uuid) || session?.sessionLocation?.uuid;
   const { conceptUnits, isLoading: isLoadingConceptUnits } = useConceptUnits();
   const { conceptRanges, conceptRangeMap } = useVitalsConceptMetadata(patientUuid);
   const {
@@ -243,7 +246,7 @@ const VitalsAndBiometricsForm: React.FC<
           patientUuid,
           config.vitals.encounterTypeUuid,
           editEncounterUuid,
-          session?.sessionLocation?.uuid,
+          encounterLocationUuid,
           [...newObs, ...toBeVoided],
           abortController,
         )
@@ -292,7 +295,7 @@ const VitalsAndBiometricsForm: React.FC<
       mutateEncounter,
       globalMutate,
       patientUuid,
-      session?.sessionLocation?.uuid,
+      encounterLocationUuid,
       t,
     ],
   );

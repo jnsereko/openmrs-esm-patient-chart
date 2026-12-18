@@ -103,6 +103,12 @@ export const configSchema = {
       _default: false,
       _description: 'Whether to show/use MUAC color codes. If set to true, the input will show status colors.',
     },
+    useVisitLocationForNewEncounters: {
+      _type: Type.Boolean,
+      _default: false,
+      _description:
+        "Whether a new vitals and biometrics encounter is recorded at the location of the patient's visit instead of the user's session location. The session location is used when the visit has no location. Editing an encounter never changes its location. Only applies when the form engine is not used.",
+    },
   },
   biometrics: {
     bmiUnit: {
@@ -153,6 +159,7 @@ export interface ConfigObject {
     formUuid: string;
     formName: string;
     useMuacColors: boolean;
+    useVisitLocationForNewEncounters: boolean;
     showPrintButton: boolean;
   };
   biometrics: BiometricsConfigObject;

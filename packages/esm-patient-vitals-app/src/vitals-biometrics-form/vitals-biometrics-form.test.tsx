@@ -6,7 +6,10 @@ import {
   type FetchResponse,
   showSnackbar,
   useConfig,
+  useSession,
   getDefaultsFromConfigSchema,
+  type Session,
+  type Visit,
   type Workspace2DefinitionProps,
 } from '@openmrs/esm-framework';
 import { type PatientWorkspaceWindowProps } from '@openmrs/esm-patient-common-lib';
@@ -53,6 +56,7 @@ const mockShowSnackbar = vi.mocked(showSnackbar);
 const mockCreateOrUpdateVitalsAndBiometrics = vi.mocked(createOrUpdateVitalsAndBiometrics);
 const mockUseConfig = vi.mocked(useConfig<ConfigObject>);
 const mockUseEncounterVitalsAndBiometrics = vi.mocked(useEncounterVitalsAndBiometrics);
+const mockUseSession = vi.mocked(useSession);
 
 vi.mock('../common', () => ({
   assessValue: vi.fn(),
@@ -543,6 +547,70 @@ describe('VitalsBiometricsForm', () => {
     expect(screen.getByRole('spinbutton', { name: /weight/i })).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: /height/i })).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: /muac/i })).toBeInTheDocument();
+  });
+});
+
+describe('Location of a new vitals and biometrics encounter', () => {
+  const sessionLocationUuid = 'session-location-uuid';
+  const visitLocationUuid = 'visit-location-uuid';
+
+  function mockConfig(useVisitLocationForNewEncounters: boolean) {
+    const defaults = getDefaultsFromConfigSchema<ConfigObject>(configSchema);
+    mockUseConfig.mockReturnValue({
+      ...defaults,
+      ...mockVitalsConfig,
+      vitals: { ...defaults.vitals, ...mockVitalsConfig.vitals, useVisitLocationForNewEncounters },
+      biometrics: { ...defaults.biometrics, ...mockVitalsConfig.biometrics },
+    } as ConfigObject);
+  }
+
+  async function saveVitals(visitContext: Visit | null, formContext: 'creating' | 'editing' = 'creating') {
+    const user = userEvent.setup();
+    mockUseSession.mockReturnValue({ sessionLocation: { uuid: sessionLocationUuid } } as Session);
+    mockCreateOrUpdateVitalsAndBiometrics.mockResolvedValue({ status: 201, data: [] } as Awaited<
+      ReturnType<typeof createOrUpdateVitalsAndBiometrics>
+    >);
+
+    render(
+      <VitalsAndBiometricsForm
+        {...defaultProps}
+        workspaceProps={{
+          formContext,
+          editEncounterUuid: formContext === 'editing' ? 'encounter-uuid' : undefined,
+        }}
+        windowProps={{ ...defaultProps.windowProps, visitContext }}
+      />,
+    );
+
+    const pulse = screen.getByRole('spinbutton', { name: /pulse/i });
+    await user.clear(pulse);
+    await user.type(pulse, '72');
+    await user.click(screen.getByRole('button', { name: /Save and close/i }));
+
+    expect(mockCreateOrUpdateVitalsAndBiometrics).toHaveBeenCalledTimes(1);
+    return mockCreateOrUpdateVitalsAndBiometrics.mock.calls[0][3];
+  }
+
+  const visitWithLocation = { uuid: 'visit-uuid', location: { uuid: visitLocationUuid } } as Visit;
+
+  it('uses the session location by default, even when the visit has a location', async () => {
+    mockConfig(false);
+    expect(await saveVitals(visitWithLocation)).toBe(sessionLocationUuid);
+  });
+
+  it("uses the visit's location when useVisitLocationForNewEncounters is on", async () => {
+    mockConfig(true);
+    expect(await saveVitals(visitWithLocation)).toBe(visitLocationUuid);
+  });
+
+  it('falls back to the session location when the visit has no location', async () => {
+    mockConfig(true);
+    expect(await saveVitals({ uuid: 'visit-uuid' } as Visit)).toBe(sessionLocationUuid);
+  });
+
+  it('falls back to the session location when there is no visit', async () => {
+    mockConfig(true);
+    expect(await saveVitals(null)).toBe(sessionLocationUuid);
   });
 });
 
