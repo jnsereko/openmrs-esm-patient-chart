@@ -80,6 +80,12 @@ export const configSchema = {
       'The name of the ordering location tag. If specified, the order baskets shows the order locations dropdown listing locations with the specified tag. The dropdown is hidden if this config value is not specified, and the order location defaults to the login location of the user.',
     _default: '',
   },
+  useVisitLocationForNewEncounters: {
+    _type: Type.Boolean,
+    _default: false,
+    _description:
+      "Whether the encounter the order basket creates is filed at the location of the patient's visit instead of the login location of the user. The login location is still used when the visit has no location. This has no effect when `orderLocationTagName` is set, as the user then picks the order location.",
+  },
   enableDrugOrderFavorites: {
     _type: Type.Boolean,
     _default: true,
@@ -110,6 +116,7 @@ export interface ConfigObject {
   enableAddTestsDuringResultEntry: boolean;
   ordererProviderRoles: Array<string>;
   orderLocationTagName: string;
+  useVisitLocationForNewEncounters: boolean;
   enableDrugOrderFavorites: boolean;
   maxPinnedDrugOrders: number;
 }

@@ -55,7 +55,13 @@ const OrderBasket: React.FC<OrderBasketProps> = ({
 }) => {
   const { t } = useTranslation();
   const isTablet = useLayoutType() === 'tablet';
-  const { orderTypes, orderEncounterType, ordererProviderRoles, orderLocationTagName } = useConfig<ConfigObject>();
+  const {
+    orderTypes,
+    orderEncounterType,
+    ordererProviderRoles,
+    orderLocationTagName,
+    useVisitLocationForNewEncounters,
+  } = useConfig<ConfigObject>();
   const {
     currentProvider: _currentProvider,
     sessionLocation,
@@ -79,7 +85,13 @@ const OrderBasket: React.FC<OrderBasketProps> = ({
   const { mutate: mutateOrders } = useMutatePatientOrders(patientUuid);
   const { mutate } = useSWRConfig();
 
-  const [orderLocationUuid, setOrderLocationUuid] = useState(sessionLocation.uuid);
+  const [pickedOrderLocationUuid, setOrderLocationUuid] = useState(sessionLocation.uuid);
+  // The location picked by the user when the order location picker is shown. Otherwise the location of the visit when
+  // configured to use it and the visit has one, and the login location in every other case.
+  const orderLocationUuid =
+    !orderLocationTagName && useVisitLocationForNewEncounters && visitContext?.location?.uuid
+      ? visitContext.location.uuid
+      : pickedOrderLocationUuid;
 
   const allowSelectingOrderer = ordererProviderRoles?.length > 0;
   const {
