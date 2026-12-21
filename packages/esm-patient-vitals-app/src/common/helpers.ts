@@ -1,11 +1,39 @@
 import dayjs from 'dayjs';
-import { type OpenmrsResource } from '@openmrs/esm-framework';
+import { getLocale, type OpenmrsResource } from '@openmrs/esm-framework';
 
 import { type ConceptMetadata } from '../common';
 import type { FHIRInterpretation, ObsReferenceRanges, ObservationInterpretation } from './types';
 import { type VitalsBiometricsFormData } from '../vitals-biometrics-form/schema';
 import { type VitalsAndBiometricsFieldValuesMap } from './data.resource';
 import { type BiometricsConfigObject } from '../config-schema';
+
+/**
+ * Formats a measured value with the decimal separator of the given locale (the session locale by
+ * default), e.g. "36,4" in French and "36.4" in English. Only the separator changes: no grouping
+ * is added and the digits are left as they are. Locales whose separator is neither a dot nor a
+ * comma keep the dot. A value that is not a number (such as "--") is returned unchanged, and an
+ * empty one as undefined so callers can supply a placeholder with `??`.
+ */
+export function formatDecimal(value: number | string | null | undefined, locale?: string): string | undefined {
+  if (value === null || value === undefined || value === '') {
+    return undefined;
+  }
+  const text = typeof value === 'number' ? String(value) : value.trim();
+  if (text === '' || !Number.isFinite(Number(text))) {
+    return String(value);
+  }
+  return text.replace('.', getDecimalSeparator(locale ?? getLocale()));
+}
+
+function getDecimalSeparator(locale: string | undefined) {
+  try {
+    const separator = new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')?.value;
+    return separator === ',' ? ',' : '.';
+  } catch {
+    // Not a locale tag that Intl recognises
+    return '.';
+  }
+}
 
 export function calculateBodyMassIndex(weight: number, height: number) {
   if (weight > 0 && height > 0) {

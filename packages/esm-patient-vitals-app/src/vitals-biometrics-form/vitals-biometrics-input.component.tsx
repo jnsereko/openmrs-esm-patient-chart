@@ -1,12 +1,14 @@
 import React, { Fragment, useId, useState } from 'react';
 import classNames from 'classnames';
 import { type Control, Controller } from 'react-hook-form';
-import { FormLabel, NumberInput, TextArea } from '@carbon/react';
+import { FormLabel, TextArea } from '@carbon/react';
 import { Warning } from '@carbon/react/icons';
 import { useTranslation } from 'react-i18next';
 import { useLayoutType, ResponsiveWrapper } from '@openmrs/esm-framework';
 import { generatePlaceholder } from '../common';
+import { formatDecimal } from '../common/helpers';
 import { type VitalsBiometricsFormData } from './schema';
+import DecimalTextInput from './decimal-text-input.component';
 import styles from './vitals-biometrics-input.scss';
 
 type fieldId =
@@ -68,25 +70,16 @@ const VitalsAndBiometricsInput: React.FC<VitalsAndBiometricsInputProps> = ({
   const { t } = useTranslation();
   const fieldId = useId();
   const isTablet = useLayoutType() === 'tablet';
-  const [invalid, setInvalid] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
   const abnormalValues: Array<AbnormalValue> = ['critically_low', 'critically_high', 'high', 'low'];
   const hasAbnormalValue = !isFocused && interpretation && abnormalValues.includes(interpretation as AbnormalValue);
 
-  function checkValidity(value, onChange) {
-    setInvalid(value !== '' && isNaN(Number(value)));
-
-    if (!invalid) {
-      onChange(value === '' ? undefined : Number(value));
-    }
-  }
-
   function handleFocusChange(isFocused: boolean) {
     setIsFocused(isFocused);
   }
 
-  const isInvalidInput = !isValueWithinReferenceRange || invalid;
+  const isInvalidInput = !isValueWithinReferenceRange;
   const showInvalidInputError = Boolean(showErrorMessage && isInvalidInput);
   const errorMessageClass = showInvalidInputError ? styles.invalidInput : '';
 
@@ -139,25 +132,20 @@ const VitalsAndBiometricsInput: React.FC<VitalsAndBiometricsInputProps> = ({
                         control={control}
                         render={({ field: { onChange, ref, value } }) => {
                           return (
-                            <NumberInput
-                              allowEmpty
+                            <DecimalTextInput
                               className={numberInputClasses}
-                              disableWheel
-                              hideSteppers
                               id={`${fieldId}-${fieldProperty.id}`}
+                              inputRef={ref}
                               max={fieldProperty.max ?? undefined}
                               min={fieldProperty.min ?? undefined}
                               name={fieldProperty.name}
                               onBlur={() => handleFocusChange(false)}
-                              onChange={(event, { value }) => checkValidity(value, onChange)}
+                              onChange={onChange}
                               onFocus={() => handleFocusChange(true)}
                               placeholder={generatePlaceholder(fieldProperty.name)}
                               readOnly={readOnly}
-                              ref={ref}
                               style={{ ...fieldStyles }}
-                              title={fieldProperty.name}
-                              type="number"
-                              value={value ?? ''}
+                              value={value}
                             />
                           );
                         }}
@@ -206,8 +194,8 @@ const VitalsAndBiometricsInput: React.FC<VitalsAndBiometricsInputProps> = ({
       {showInvalidInputError && (
         <FormLabel className={styles.invalidInputError}>
           {t('validationInputError', `Value must be between {{min}} and {{max}}`, {
-            min: fieldProperties[0].min,
-            max: fieldProperties[0].max,
+            min: formatDecimal(fieldProperties[0].min),
+            max: formatDecimal(fieldProperties[0].max),
           })}
         </FormLabel>
       )}

@@ -183,27 +183,27 @@ describe('VitalsBiometricsForm', () => {
     expect(screen.getByText(/record vitals$/i)).toBeInTheDocument();
     expect(screen.getByText(/record biometrics/i)).toBeInTheDocument();
     expect(screen.getByText(/blood pressure/i)).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /systolic/i })).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /diastolic/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /systolic/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /diastolic/i })).toBeInTheDocument();
     expect(screen.getByText(/mmHg/i)).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /pulse/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /pulse/i })).toBeInTheDocument();
     expect(screen.getByText(/beats\/min/i)).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /oxygen saturation/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /oxygen saturation/i })).toBeInTheDocument();
     expect(screen.getByText(/spO2/i)).toBeInTheDocument();
     expect(screen.getByText(/%/i)).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /respiration rate/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /respiration rate/i })).toBeInTheDocument();
     expect(screen.getByText(/breaths\/min/i)).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /temperature/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /temperature/i })).toBeInTheDocument();
     expect(screen.getByText(/temp/i)).toBeInTheDocument();
     expect(screen.getByText(/DEG C/i)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /notes/i })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/type any additional notes here/i)).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /weight/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /weight/i })).toBeInTheDocument();
     expect(screen.getByText(/^kg$/i)).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /height/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /height/i })).toBeInTheDocument();
     expect(screen.getByText(/bmi \(calc.\)/i)).toBeInTheDocument();
     expect(screen.getByText(/kg \/ m²/i)).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /muac/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /muac/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /discard/i })).toBeInTheDocument();
     const saveButton = screen.getByRole('button', { name: /save and close/i });
     expect(saveButton).toBeInTheDocument();
@@ -215,14 +215,14 @@ describe('VitalsBiometricsForm', () => {
 
     renderVitalsAndBiometricsForm();
 
-    const heightInput = screen.getByRole('spinbutton', { name: /height/i });
-    const weightInput = screen.getByRole('spinbutton', { name: /weight/i });
-    const bmiInput = screen.getByRole('spinbutton', { name: /bmi/i });
+    const heightInput = screen.getByRole('textbox', { name: /height/i });
+    const weightInput = screen.getByRole('textbox', { name: /weight/i });
+    const bmiInput = screen.getByRole('textbox', { name: /bmi/i });
 
     await user.type(heightInput, '180');
     await user.type(weightInput, '62');
 
-    expect(bmiInput).toHaveValue(19.1);
+    expect(bmiInput).toHaveValue('19.1');
   });
 
   it('renders a success snackbar upon clicking the save button', async () => {
@@ -240,15 +240,15 @@ describe('VitalsBiometricsForm', () => {
 
     renderVitalsAndBiometricsForm();
 
-    const heightInput = screen.getByRole('spinbutton', { name: /height/i });
-    const weightInput = screen.getByRole('spinbutton', { name: /weight/i });
-    const bmiInput = screen.getByRole('spinbutton', { name: /bmi/i });
-    const systolic = screen.getByRole('spinbutton', { name: /systolic/i });
-    const pulse = screen.getByRole('spinbutton', { name: /pulse/i });
-    const oxygenSaturation = screen.getByRole('spinbutton', { name: /oxygen saturation/i });
-    const respirationRate = screen.getByRole('spinbutton', { name: /respiration rate/i });
-    const temperature = screen.getByRole('spinbutton', { name: /temperature/i });
-    const muac = screen.getByRole('spinbutton', { name: /muac/i });
+    const heightInput = screen.getByRole('textbox', { name: /height/i });
+    const weightInput = screen.getByRole('textbox', { name: /weight/i });
+    const bmiInput = screen.getByRole('textbox', { name: /bmi/i });
+    const systolic = screen.getByRole('textbox', { name: /systolic/i });
+    const pulse = screen.getByRole('textbox', { name: /pulse/i });
+    const oxygenSaturation = screen.getByRole('textbox', { name: /oxygen saturation/i });
+    const respirationRate = screen.getByRole('textbox', { name: /respiration rate/i });
+    const temperature = screen.getByRole('textbox', { name: /temperature/i });
+    const muac = screen.getByRole('textbox', { name: /muac/i });
     const saveButton = screen.getByRole('button', { name: /Save and close/i });
 
     await user.type(heightInput, heightValue.toString());
@@ -260,13 +260,13 @@ describe('VitalsBiometricsForm', () => {
     await user.type(temperature, temperatureValue.toString());
     await user.type(muac, muacValue.toString());
 
-    expect(bmiInput).toHaveValue(19.1);
-    expect(systolic).toHaveValue(120);
-    expect(pulse).toHaveValue(80);
-    expect(oxygenSaturation).toHaveValue(100);
-    expect(respirationRate).toHaveValue(16);
-    expect(temperature).toHaveValue(37);
-    expect(muac).toHaveValue(23);
+    expect(bmiInput).toHaveValue('19.1');
+    expect(systolic).toHaveValue('120');
+    expect(pulse).toHaveValue('80');
+    expect(oxygenSaturation).toHaveValue('100');
+    expect(respirationRate).toHaveValue('16');
+    expect(temperature).toHaveValue('37');
+    expect(muac).toHaveValue('23');
 
     await user.click(saveButton);
 
@@ -316,7 +316,7 @@ describe('VitalsBiometricsForm', () => {
 
     renderVitalsAndBiometricsForm();
 
-    await user.type(screen.getByRole('spinbutton', { name: /temperature/i }), '37');
+    await user.type(screen.getByRole('textbox', { name: /temperature/i }), '37');
     const saveButton = screen.getByRole('button', { name: /save and close/i });
 
     await user.dblClick(saveButton);
@@ -352,7 +352,7 @@ describe('VitalsBiometricsForm', () => {
 
     renderVitalsAndBiometricsForm();
 
-    const temperatureInput = screen.getByRole('spinbutton', { name: /temperature/i });
+    const temperatureInput = screen.getByRole('textbox', { name: /temperature/i });
     await user.type(temperatureInput, '37');
     const saveButton = screen.getByRole('button', { name: /save and close/i });
     await user.click(saveButton);
@@ -365,7 +365,7 @@ describe('VitalsBiometricsForm', () => {
     });
 
     await waitFor(() => expect(saveButton).toBeEnabled());
-    expect(temperatureInput).toHaveValue(37);
+    expect(temperatureInput).toHaveValue('37');
     expect(defaultProps.closeWorkspace).not.toHaveBeenCalled();
     expect(mockShowSnackbar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'error' }));
 
@@ -380,15 +380,15 @@ describe('VitalsBiometricsForm', () => {
     setupMockUseEncounterVitalsAndBiometrics();
     renderVitalsAndBiometricsForm('editing', 'encounter-uuid');
 
-    expect(screen.getByRole('spinbutton', { name: /height/i })).toHaveValue(170);
-    expect(screen.getByRole('spinbutton', { name: /weight/i })).toHaveValue(65);
-    expect(screen.getByRole('spinbutton', { name: /systolic/i })).toHaveValue(120);
-    expect(screen.getByRole('spinbutton', { name: /diastolic/i })).toHaveValue(80);
-    expect(screen.getByRole('spinbutton', { name: /pulse/i })).toHaveValue(75);
-    expect(screen.getByRole('spinbutton', { name: /oxygen saturation/i })).toHaveValue(98);
-    expect(screen.getByRole('spinbutton', { name: /respiration rate/i })).toHaveValue(16);
-    expect(screen.getByRole('spinbutton', { name: /temperature/i })).toHaveValue(36.5);
-    expect(screen.getByRole('spinbutton', { name: /muac/i })).toHaveValue(25);
+    expect(screen.getByRole('textbox', { name: /height/i })).toHaveValue('170');
+    expect(screen.getByRole('textbox', { name: /weight/i })).toHaveValue('65');
+    expect(screen.getByRole('textbox', { name: /systolic/i })).toHaveValue('120');
+    expect(screen.getByRole('textbox', { name: /diastolic/i })).toHaveValue('80');
+    expect(screen.getByRole('textbox', { name: /pulse/i })).toHaveValue('75');
+    expect(screen.getByRole('textbox', { name: /oxygen saturation/i })).toHaveValue('98');
+    expect(screen.getByRole('textbox', { name: /respiration rate/i })).toHaveValue('16');
+    expect(screen.getByRole('textbox', { name: /temperature/i })).toHaveValue('36.5');
+    expect(screen.getByRole('textbox', { name: /muac/i })).toHaveValue('25');
   });
 
   it('edits patient vitals and biometrics', async () => {
@@ -407,10 +407,10 @@ describe('VitalsBiometricsForm', () => {
 
     renderVitalsAndBiometricsForm('editing', 'encounter-uuid');
 
-    const weightInput = screen.getByRole('spinbutton', { name: /weight/i });
-    const systolicInput = screen.getByRole('spinbutton', { name: /systolic/i });
-    const pulseInput = screen.getByRole('spinbutton', { name: /pulse/i });
-    const temperatureInput = screen.getByRole('spinbutton', { name: /temperature/i });
+    const weightInput = screen.getByRole('textbox', { name: /weight/i });
+    const systolicInput = screen.getByRole('textbox', { name: /systolic/i });
+    const pulseInput = screen.getByRole('textbox', { name: /pulse/i });
+    const temperatureInput = screen.getByRole('textbox', { name: /temperature/i });
     const saveButton = screen.getByRole('button', { name: /Save and close/i });
 
     // the save button should be disabled until the user makes a change
@@ -478,14 +478,14 @@ describe('VitalsBiometricsForm', () => {
 
     renderVitalsAndBiometricsForm();
 
-    const heightInput = screen.getByRole('spinbutton', { name: /height/i });
-    const weightInput = screen.getByRole('spinbutton', { name: /weight/i });
-    const systolic = screen.getByRole('spinbutton', { name: /systolic/i });
-    const pulse = screen.getByRole('spinbutton', { name: /pulse/i });
-    const oxygenSaturation = screen.getByRole('spinbutton', { name: /oxygen saturation/i });
-    const respirationRate = screen.getByRole('spinbutton', { name: /respiration rate/i });
-    const temperature = screen.getByRole('spinbutton', { name: /temperature/i });
-    const muac = screen.getByRole('spinbutton', { name: /muac/i });
+    const heightInput = screen.getByRole('textbox', { name: /height/i });
+    const weightInput = screen.getByRole('textbox', { name: /weight/i });
+    const systolic = screen.getByRole('textbox', { name: /systolic/i });
+    const pulse = screen.getByRole('textbox', { name: /pulse/i });
+    const oxygenSaturation = screen.getByRole('textbox', { name: /oxygen saturation/i });
+    const respirationRate = screen.getByRole('textbox', { name: /respiration rate/i });
+    const temperature = screen.getByRole('textbox', { name: /temperature/i });
+    const muac = screen.getByRole('textbox', { name: /muac/i });
 
     await user.type(heightInput, heightValue.toString());
     await user.type(weightInput, weightValue.toString());
@@ -537,12 +537,12 @@ describe('VitalsBiometricsForm', () => {
 
     // BMI field should not be present
     expect(screen.queryByText(/bmi \(calc.\)/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('spinbutton', { name: /bmi/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /bmi/i })).not.toBeInTheDocument();
 
     // Other biometrics fields should still be present
-    expect(screen.getByRole('spinbutton', { name: /weight/i })).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /height/i })).toBeInTheDocument();
-    expect(screen.getByRole('spinbutton', { name: /muac/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /weight/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /height/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /muac/i })).toBeInTheDocument();
   });
 });
 
