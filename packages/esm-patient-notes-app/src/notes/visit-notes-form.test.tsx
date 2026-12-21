@@ -416,6 +416,86 @@ test('attaches the visit from the visit context to a newly created note', async 
   );
 });
 
+test('records a new note at the session location even when its visit has a location', async () => {
+  const user = userEvent.setup();
+
+  mockSaveVisitNote.mockResolvedValueOnce({ status: 201, body: 'Condition created' } as unknown as Awaited<
+    ReturnType<typeof saveVisitNote>
+  >);
+  mockFetchDiagnosisConceptsByName.mockResolvedValue(diagnosisSearchResponse.results);
+
+  renderVisitNotesForm(
+    {},
+    { visitContext: { uuid: 'visit-context-uuid', location: { uuid: 'visit-location-uuid' } } as Visit },
+  );
+
+  await addDiagnosis(user, 'Diabetes Mellitus', { primary: true });
+  await user.type(screen.getByRole('textbox', { name: /Write your notes/i }), 'Sample clinical note');
+  await user.click(screen.getByRole('button', { name: /Save and close/i }));
+
+  expect(mockSaveVisitNote).toHaveBeenCalledWith(
+    new AbortController(),
+    expect.objectContaining({ location: mockSessionDataResponse.data.sessionLocation.uuid }),
+  );
+});
+
+test("records a new note at its visit's location when useVisitLocationForNewEncounters is on", async () => {
+  const user = userEvent.setup();
+
+  mockUseConfig.mockReturnValue({
+    ...getDefaultsFromConfigSchema(configSchema),
+    ...ConfigMock,
+    useVisitLocationForNewEncounters: true,
+  });
+  mockSaveVisitNote.mockResolvedValueOnce({ status: 201, body: 'Condition created' } as unknown as Awaited<
+    ReturnType<typeof saveVisitNote>
+  >);
+  mockFetchDiagnosisConceptsByName.mockResolvedValue(diagnosisSearchResponse.results);
+
+  renderVisitNotesForm(
+    {},
+    { visitContext: { uuid: 'visit-context-uuid', location: { uuid: 'visit-location-uuid' } } as Visit },
+  );
+
+  await addDiagnosis(user, 'Diabetes Mellitus', { primary: true });
+  await user.type(screen.getByRole('textbox', { name: /Write your notes/i }), 'Sample clinical note');
+  await user.click(screen.getByRole('button', { name: /Save and close/i }));
+
+  expect(mockSaveVisitNote).toHaveBeenCalledWith(
+    new AbortController(),
+    expect.objectContaining({ location: 'visit-location-uuid', visit: 'visit-context-uuid' }),
+  );
+
+  mockUseConfig.mockReturnValue({ ...getDefaultsFromConfigSchema(configSchema), ...ConfigMock });
+});
+
+test('falls back to the session location when the visit has no location', async () => {
+  const user = userEvent.setup();
+
+  mockUseConfig.mockReturnValue({
+    ...getDefaultsFromConfigSchema(configSchema),
+    ...ConfigMock,
+    useVisitLocationForNewEncounters: true,
+  });
+  mockSaveVisitNote.mockResolvedValueOnce({ status: 201, body: 'Condition created' } as unknown as Awaited<
+    ReturnType<typeof saveVisitNote>
+  >);
+  mockFetchDiagnosisConceptsByName.mockResolvedValue(diagnosisSearchResponse.results);
+
+  renderVisitNotesForm({}, { visitContext: { uuid: 'visit-context-uuid' } as Visit });
+
+  await addDiagnosis(user, 'Diabetes Mellitus', { primary: true });
+  await user.type(screen.getByRole('textbox', { name: /Write your notes/i }), 'Sample clinical note');
+  await user.click(screen.getByRole('button', { name: /Save and close/i }));
+
+  expect(mockSaveVisitNote).toHaveBeenCalledWith(
+    new AbortController(),
+    expect.objectContaining({ location: mockSessionDataResponse.data.sessionLocation.uuid }),
+  );
+
+  mockUseConfig.mockReturnValue({ ...getDefaultsFromConfigSchema(configSchema), ...ConfigMock });
+});
+
 test('omits the visit when there is no visit context', async () => {
   const user = userEvent.setup();
 

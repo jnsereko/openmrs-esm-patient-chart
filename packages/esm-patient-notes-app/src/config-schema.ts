@@ -17,6 +17,12 @@ export const configSchema = {
     _default: '165095AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
     _description: 'The concept UUID for storing sticky notes as observations',
   },
+  useVisitLocationForNewEncounters: {
+    _type: Type.Boolean,
+    _default: false,
+    _description:
+      "Whether a new visit note is recorded at its visit's location instead of the user's session location. Falls back to the session location when the visit has no location.",
+  },
   visitNoteConfig: notesConfigSchema,
 };
 
@@ -24,5 +30,6 @@ export interface ConfigObject {
   diagnosisConceptClass: string;
   isPrimaryDiagnosisRequired: boolean;
   stickyNoteConceptUuid: string;
+  useVisitLocationForNewEncounters: boolean;
   visitNoteConfig: VisitNoteConfigObject;
 }

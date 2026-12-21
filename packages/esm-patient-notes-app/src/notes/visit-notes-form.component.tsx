@@ -245,7 +245,9 @@ const VisitNotesForm: React.FC<VisitNotesFormProps> = ({
     [globalMutate],
   );
 
-  const locationUuid = session?.sessionLocation?.uuid;
+  const sessionLocationUuid = session?.sessionLocation?.uuid;
+  const locationUuid =
+    (config.useVisitLocationForNewEncounters && !isEditing && visitContext?.location?.uuid) || sessionLocationUuid;
   const providerUuid = session?.currentProvider?.uuid;
 
   const debouncedSearch = useMemo(
