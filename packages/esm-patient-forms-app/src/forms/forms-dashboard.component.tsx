@@ -21,7 +21,10 @@ const FormsDashboard: React.FC<FormsDashbaordProps> = ({ handleFormOpen, patient
     data: forms,
     error,
     mutateForms,
-  } = useForms(patient.id, visitContext?.uuid, undefined, undefined, config.orderBy);
+  } = useForms(patient.id, visitContext?.uuid, undefined, undefined, config.orderBy, {
+    visitTypeUuid: visitContext?.visitType?.uuid,
+    patientSex: patient.gender,
+  });
 
   const sections = useMemo(() => {
     return config.formSections?.map((formSection) => ({

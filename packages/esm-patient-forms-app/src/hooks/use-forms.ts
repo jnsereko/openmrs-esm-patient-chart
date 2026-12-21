@@ -8,7 +8,7 @@ import {
   userHasAccess,
   useSession,
 } from '@openmrs/esm-framework';
-import type { FormEntryConfigSchema } from '../config-schema';
+import type { FormEntryConfigSchema, FormSexRestriction, FormVisitTypeRestriction } from '../config-schema';
 import type { ListResponse, Form, EncounterWithFormRef, CompletedFormInfo } from '../types';
 import {
   customEncounterRepresentation,
@@ -61,13 +61,55 @@ export function useEncountersWithFormRef(
 // December 31, 1969; hopefully we don't have encounters before that
 const MINIMUM_DATE = new Date(0);
 
+function restrictionsForForm<T extends { form: string }>(form: Pick<Form, 'uuid' | 'name'>, restrictions: Array<T>) {
+  return restrictions.filter((restriction) => restriction.form === form?.uuid || restriction.form === form?.name);
+}
+
+/**
+ * Returns whether a form may be offered on a visit of the given type, according to the
+ * `formVisitTypeRestrictions` config. A form that is not listed there is always allowed, and so is every
+ * form when there is no visit type (no active visit).
+ */
+export function isFormAllowedForVisitType(
+  form: Pick<Form, 'uuid' | 'name'>,
+  visitTypeUuid: string | undefined,
+  restrictions: Array<FormVisitTypeRestriction> = [],
+) {
+  if (!visitTypeUuid) {
+    return true;
+  }
+
+  const matching = restrictionsForForm(form, restrictions);
+  return matching.length === 0 || matching.some((restriction) => restriction.visitTypes?.includes(visitTypeUuid));
+}
+
+/**
+ * Returns whether a form may be offered for a patient of the given sex (the FHIR `gender` of the patient),
+ * according to the `formSexRestrictions` config. A form that is not listed there is always allowed, and so is
+ * every form when the sex of the patient is neither male nor female (other, unknown or not recorded).
+ */
+export function isFormAllowedForPatientSex(
+  form: Pick<Form, 'uuid' | 'name'>,
+  patientSex: string | undefined,
+  restrictions: Array<FormSexRestriction> = [],
+) {
+  if (patientSex !== 'male' && patientSex !== 'female') {
+    return true;
+  }
+
+  const matching = restrictionsForForm(form, restrictions);
+  return matching.length === 0 || matching.some((restriction) => restriction.sexes?.includes(patientSex));
+}
+
 export function useForms(
   patientUuid: string,
   visitUuid?: string,
   startDate?: Date,
   endDate?: Date,
   orderBy: 'name' | 'most-recent' = 'name',
+  restrictBy: { visitTypeUuid?: string; patientSex?: string } = {},
 ) {
+  const { formVisitTypeRestrictions, formSexRestrictions } = useConfig<FormEntryConfigSchema>();
   const allFormsRes = useFormEncounters(patientUuid, visitUuid);
   const encountersRes = useEncountersWithFormRef(patientUuid, startDate, endDate);
   const pastEncounters = encountersRes.data?.data?.results ?? [];
@@ -83,6 +125,18 @@ export function useForms(
   if (session?.user) {
     formsToDisplay = formsToDisplay?.filter((formInfo) =>
       userHasAccess(formInfo?.form?.encounterType?.editPrivilege?.display, session.user),
+    );
+  }
+
+  if (formVisitTypeRestrictions?.length) {
+    formsToDisplay = formsToDisplay?.filter((formInfo) =>
+      isFormAllowedForVisitType(formInfo.form, restrictBy.visitTypeUuid, formVisitTypeRestrictions),
+    );
+  }
+
+  if (formSexRestrictions?.length) {
+    formsToDisplay = formsToDisplay?.filter((formInfo) =>
+      isFormAllowedForPatientSex(formInfo.form, restrictBy.patientSex, formSexRestrictions),
     );
   }
 
