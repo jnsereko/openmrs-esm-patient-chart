@@ -8,7 +8,13 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Button, InlineLoading, Tag, Toggletip, ToggletipButton, ToggletipContent } from '@carbon/react';
 import { ArrowRight, Information } from '@carbon/react/icons';
 import { ConfigurableLink, formatDate, parseDate, useConfig, type Visit } from '@openmrs/esm-framework';
-import { interpretBloodPressure, useConceptUnits, useVitalsAndBiometrics, useVitalsConceptMetadata } from '../common';
+import {
+  getLatestVitalsAndBiometrics,
+  interpretBloodPressure,
+  useConceptUnits,
+  useVitalsAndBiometrics,
+  useVitalsConceptMetadata,
+} from '../common';
 import { type ConfigObject } from '../config-schema';
 import { useLaunchVitalsAndBiometricsForm } from '../utils';
 import VitalsHeaderItem from './vitals-header-item.component';
@@ -44,7 +50,11 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
   const { conceptUnits } = useConceptUnits();
   const { data: vitals, isLoading, isValidating } = useVitalsAndBiometrics(patientUuid, 'both');
   const { conceptRanges, conceptRangeMap } = useVitalsConceptMetadata(patientUuid);
-  const latestVitals = vitals?.[0];
+  const showLatestValueOfEachVital = config.vitals.showLatestValueOfEachVitalInHeader;
+  const latestVitals = useMemo(
+    () => (showLatestValueOfEachVital ? getLatestVitalsAndBiometrics(vitals) : vitals?.[0]),
+    [showLatestValueOfEachVital, vitals],
+  );
   const [showDetailsPanel, setShowDetailsPanel] = useState(false);
   const toggleDetailsPanel = () => setShowDetailsPanel(!showDetailsPanel);
   const isActiveVisit = Boolean(visitContext && !visitContext.stopDatetime);

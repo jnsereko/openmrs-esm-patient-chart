@@ -2,7 +2,7 @@ import React from 'react';
 import i18n from 'i18next';
 import type * as I18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, afterEach, beforeEach } from 'vitest';
 import dayjs from 'dayjs';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -80,10 +80,12 @@ i18n.use(initReactI18next).init({
   resources: { en: { translation: enTranslations } },
 });
 
-mockUseConfig.mockReturnValue({
+const defaultConfig = {
   ...getDefaultsFromConfigSchema(configSchema),
   mockVitalsConfig,
-} as ConfigObject);
+} as ConfigObject;
+
+mockUseConfig.mockReturnValue(defaultConfig);
 
 describe('VitalsHeader', () => {
   beforeEach(() => {
@@ -143,6 +145,65 @@ describe('VitalsHeader', () => {
     expect(getByTextWithMarkup(/Weight\s*-\s*/i)).toBeInTheDocument();
     expect(getByTextWithMarkup(/MUAC\s*23\s*cm/i)).toBeInTheDocument();
     expect(getByTextWithMarkup(/these vitals are out of date/i)).toBeInTheDocument();
+  });
+
+  describe('when an encounter records only some of the vitals', () => {
+    const twoEncounters = {
+      data: [
+        { id: '1', date: '2021-05-19T04:30:00.000Z', temperature: 38.2 },
+        {
+          id: '0',
+          date: '2021-05-19T04:26:51.000Z',
+          pulse: 76,
+          temperature: 37,
+          diastolic: 89,
+          systolic: 121,
+          weight: 70,
+          height: 175,
+          bmi: 22.9,
+        },
+      ],
+    } as ReturnType<typeof useVitalsAndBiometrics>;
+
+    afterEach(() => {
+      mockUseConfig.mockReturnValue(defaultConfig);
+    });
+
+    function mockHeaderConfig(showLatestValueOfEachVitalInHeader: boolean) {
+      const defaults = getDefaultsFromConfigSchema<ConfigObject>(configSchema);
+      mockUseConfig.mockReturnValue({
+        ...defaults,
+        vitals: { ...defaults.vitals, showLatestValueOfEachVitalInHeader },
+      } as ConfigObject);
+    }
+
+    it('shows only the most recent encounter by default', async () => {
+      mockHeaderConfig(false);
+      mockUseVitalsAndBiometrics.mockReturnValue(twoEncounters);
+
+      renderWithSwr(<VitalsHeader {...testProps} />);
+      await waitForLoadingToFinish();
+
+      expect(getByTextWithMarkup(/Temp\s*38\.2\s*DEG C/i)).toBeInTheDocument();
+      expect(getByTextWithMarkup(/BP\s*-- \/ --/i)).toBeInTheDocument();
+      expect(getByTextWithMarkup(/Heart rate\s*--/i)).toBeInTheDocument();
+      expect(getByTextWithMarkup(/Weight\s*--/i)).toBeInTheDocument();
+    });
+
+    it('shows the latest value of each vital when showLatestValueOfEachVitalInHeader is on', async () => {
+      mockHeaderConfig(true);
+      mockUseVitalsAndBiometrics.mockReturnValue(twoEncounters);
+
+      renderWithSwr(<VitalsHeader {...testProps} />);
+      await waitForLoadingToFinish();
+
+      expect(getByTextWithMarkup(/Temp\s*38\.2\s*DEG C/i)).toBeInTheDocument();
+      expect(getByTextWithMarkup(/BP\s*121 \/ 89\s*mmHg/i)).toBeInTheDocument();
+      expect(getByTextWithMarkup(/Heart rate\s*76\s*beats\/min/i)).toBeInTheDocument();
+      expect(getByTextWithMarkup(/Weight\s*70\s*kg/i)).toBeInTheDocument();
+      expect(getByTextWithMarkup(/Height\s*175\s*cm/i)).toBeInTheDocument();
+      expect(getByTextWithMarkup(/BMI\s*22\.9/i)).toBeInTheDocument();
+    });
   });
 
   it('launches the vitals form when the `record vitals` button is clicked', async () => {

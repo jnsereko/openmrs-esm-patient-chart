@@ -13,6 +13,7 @@ export {
   assessValue,
   calculateBodyMassIndex,
   generatePlaceholder,
+  getLatestVitalsAndBiometrics,
   getReferenceRangesForConcept,
   interpretBloodPressure,
 } from './helpers';

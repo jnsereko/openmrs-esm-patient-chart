@@ -67,6 +67,12 @@ export const configSchema = {
       _default: 12,
       _description: 'Hours at or above which vitals are considered overdue',
     },
+    showLatestValueOfEachVitalInHeader: {
+      _type: Type.Boolean,
+      _default: false,
+      _description:
+        'Determines which values the vitals header shows. If false, it shows the values of the most recent vitals encounter only, so a vital that encounter did not record is shown as missing. If true, it shows the latest recorded value of each vital and biometric, whichever encounter recorded it; the date shown is still that of the most recent encounter.',
+    },
     logo: {
       src: {
         _type: Type.String,
@@ -149,6 +155,7 @@ export interface ConfigObject {
     useFormEngine: boolean;
     encounterTypeUuid: string;
     vitalsOverdueThresholdHours: number;
+    showLatestValueOfEachVitalInHeader: boolean;
     logo: LogoConfigObject;
     formUuid: string;
     formName: string;
