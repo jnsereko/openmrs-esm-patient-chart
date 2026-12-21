@@ -7,6 +7,7 @@ export * from './encounter-datetime';
 export * from './error-state';
 export * from './extractErrorMessage';
 export * from './form-entry/form-entry';
+export * from './formatDecimal';
 export * from './results';
 export * from './launchStartVisitPrompt';
 export * from './orders';

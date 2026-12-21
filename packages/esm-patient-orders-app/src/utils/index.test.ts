@@ -1,6 +1,8 @@
 import type { Order } from '@openmrs/esm-patient-common-lib';
-import { describe, it, expect } from 'vitest';
-import { buildGeneralOrder, buildLabOrder, buildMedicationOrder } from './index';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { getLocale } from '@openmrs/esm-framework';
+import { type Observation } from '../types/encounter';
+import { buildGeneralOrder, buildLabOrder, buildMedicationOrder, interpretObservation } from './index';
 
 const medicationOrder = {
   uuid: 'order-uuid',
@@ -203,5 +205,31 @@ describe('buildGeneralOrder', () => {
         visit: null,
       }),
     );
+  });
+});
+
+describe('interpretObservation', () => {
+  const mockGetLocale = vi.mocked(getLocale);
+  const obs = (value: unknown) => ({ uuid: 'obs-uuid', value }) as Observation;
+
+  afterEach(() => {
+    mockGetLocale.mockReturnValue('en');
+  });
+
+  it("writes a numeric result with the decimal separator of the user's locale", () => {
+    mockGetLocale.mockReturnValue('fr');
+    expect(interpretObservation(obs(95.4), { units: 'mg/dl' }).displayValue).toBe('95,4 mg/dl');
+    expect(interpretObservation(obs(4.5), {}).displayValue).toBe('4,5');
+    expect(interpretObservation(obs(140), { units: 'mmol/L' }).displayValue).toBe('140 mmol/L');
+
+    mockGetLocale.mockReturnValue('en');
+    expect(interpretObservation(obs(95.4), { units: 'mg/dl' }).displayValue).toBe('95.4 mg/dl');
+  });
+
+  it('still interprets the value from the number and leaves coded and text results as they are', () => {
+    mockGetLocale.mockReturnValue('fr');
+    expect(interpretObservation(obs(12.5), { hiNormal: 10, units: 'g/dL' }).interpretation).toBe('HIGH');
+    expect(interpretObservation(obs({ uuid: 'positive', display: 'Positive' }), {}).displayValue).toBe('Positive');
+    expect(interpretObservation(obs('1.5 x 10^9'), {}).displayValue).toBe('1.5 x 10^9');
   });
 });

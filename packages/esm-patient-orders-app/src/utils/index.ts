@@ -1,6 +1,7 @@
 import {
   assessValue,
   type DrugOrderBasketItem,
+  formatDecimal,
   type OBSERVATION_INTERPRETATION,
   type Order,
   type OrderAction,
@@ -268,6 +269,7 @@ export function interpretObservation(obs: Observation, ranges: ReferenceRanges):
   const interpretation = obsInterpretation ?? (!isNaN(numericValue) ? assessValue(numericValue, ranges) : 'NORMAL');
   const units = ranges.units ?? '';
   const valueIsNumeric = typeof obs.value === 'number';
-  const valueWithUnits = valueIsNumeric && units ? `${displayValue} ${units}` : displayValue;
+  const formattedValue = valueIsNumeric ? String(formatDecimal(displayValue)) : displayValue;
+  const valueWithUnits = valueIsNumeric && units ? `${formattedValue} ${units}` : formattedValue;
   return { displayValue: valueWithUnits, interpretation };
 }

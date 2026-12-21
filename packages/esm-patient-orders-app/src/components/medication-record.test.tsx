@@ -1,6 +1,7 @@
 import React from 'react';
 import { vi, describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
+import { getLocale } from '@openmrs/esm-framework';
 import { type Order, useDrugOrderByUuid } from '@openmrs/esm-patient-common-lib';
 import { renderWithSwr } from 'tools';
 import MedicationRecord from './medication-record.component';
@@ -89,6 +90,22 @@ describe('MedicationRecord', () => {
     expect(screen.getByText('INDICATION')).toBeInTheDocument();
     expect(screen.getByText('Heart')).toBeInTheDocument();
     expect(screen.getByText(/QUANTITY/)).toBeInTheDocument();
+  });
+
+  it("writes the dose, duration and quantity with the decimal separator of the user's locale", () => {
+    vi.mocked(getLocale).mockReturnValue('fr');
+    mockUseDrugOrderByUuid.mockReturnValue({
+      data: { ...fullDrugOrder, dose: 2.5, duration: 1.5, quantity: 7.5 } as Order,
+      error: undefined,
+      isLoading: false,
+    });
+
+    renderWithSwr(<MedicationRecord medication={baseMedication} />);
+
+    expect(screen.getByText(/2,5 tablet/i)).toBeInTheDocument();
+    expect(screen.getByText(/for 1,5 days/i)).toBeInTheDocument();
+    expect(screen.getByText(/7,5 tablet/i)).toBeInTheDocument();
+    vi.mocked(getLocale).mockReturnValue('en');
   });
 
   it('does not render dose section when dose is null', () => {

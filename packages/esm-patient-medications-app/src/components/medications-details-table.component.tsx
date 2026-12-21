@@ -26,6 +26,7 @@ import {
   getPatientChartWindowProps,
   PatientChartPagination,
   type DrugOrderBasketItem,
+  formatDecimal,
   type Order,
   type OrderBasketWindowProps,
   useLaunchWorkspaceRequiringVisit,
@@ -127,7 +128,7 @@ const MedicationsDetailsTable: React.FC<MedicationsDetailsTableProps> = ({
                 <>
                   <span className={styles.label01}>{t('dose', 'Dose').toUpperCase()}</span>{' '}
                   <span className={styles.dosage}>
-                    {medication.dose} {medication.doseUnits?.display?.toLowerCase()}
+                    {formatDecimal(medication.dose)} {medication.doseUnits?.display?.toLowerCase()}
                   </span>{' '}
                 </>
               )}
@@ -144,7 +145,7 @@ const MedicationsDetailsTable: React.FC<MedicationsDetailsTableProps> = ({
                     <>&mdash; </>
                   )}
                   {t('medicationDurationAndUnit', 'for {{duration}} {{durationUnit}}', {
-                    duration: medication.duration,
+                    duration: formatDecimal(medication.duration),
                     durationUnit: medication.durationUnits?.display?.toLowerCase(),
                   })}{' '}
                 </>
@@ -185,8 +186,8 @@ const MedicationsDetailsTable: React.FC<MedicationsDetailsTableProps> = ({
             {medication.orderReasonNonCoded && medication.quantity != null && <>&mdash;</>}
             {medication.quantity != null && (
               <span>
-                <span className={styles.label01}> {t('quantity', 'Quantity').toUpperCase()}</span> {medication.quantity}{' '}
-                {medication?.quantityUnits?.display}
+                <span className={styles.label01}> {t('quantity', 'Quantity').toUpperCase()}</span>{' '}
+                {formatDecimal(medication.quantity)} {medication?.quantityUnits?.display}
               </span>
             )}
           </p>

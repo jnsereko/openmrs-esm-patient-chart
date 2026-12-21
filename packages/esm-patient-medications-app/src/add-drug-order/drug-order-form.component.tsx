@@ -44,7 +44,7 @@ import {
   Workspace2,
   type Visit,
 } from '@openmrs/esm-framework';
-import { usePatientIdentifier } from '@openmrs/esm-patient-common-lib';
+import { formatDecimal, usePatientIdentifier } from '@openmrs/esm-patient-common-lib';
 import { useMedicationOrders, useRequireOutpatientQuantity } from '../api';
 import { useOrderConfig } from '../api/order-config';
 import { type ConfigObject } from '../config-schema';
@@ -131,7 +131,7 @@ function MedicationInfoHeader({
             &mdash; <span className={styles.caption01}>{t('dose', 'Dose').toUpperCase()}</span>{' '}
             <strong>
               <span className={styles.productiveHeading02}>
-                {dosage} {unitValue.toLowerCase()}
+                {formatDecimal(dosage)} {unitValue.toLowerCase()}
               </span>
             </strong>
           </>
