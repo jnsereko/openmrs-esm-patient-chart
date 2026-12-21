@@ -191,7 +191,7 @@ export function DrugOrderForm({
 
   const {
     control,
-    formState: { isDirty, isSubmitting },
+    formState: { errors, isDirty, isSubmitting, submitCount },
     getValues,
     handleSubmit,
     setError,
@@ -370,6 +370,19 @@ export function DrugOrderForm({
       console.error('Error in drug order form', errors);
     }
   };
+
+  // Field errors render under each input, which can be scrolled out of view in this long form. After a
+  // failed save, repeat them next to the save button so it is clear why nothing was saved.
+  const submissionErrorMessages =
+    submitCount > 0
+      ? Array.from(
+          new Set(
+            Object.values(errors)
+              .map((error) => error?.message)
+              .filter((message): message is string => typeof message === 'string' && message.length > 0),
+          ),
+        )
+      : [];
 
   const drugDosingUnits: Array<DosingUnit> = useMemo(
     () =>
@@ -852,6 +865,18 @@ export function DrugOrderForm({
                 'drugAlreadyPrescribedNotificationBody',
                 'An active or scheduled order already exists for this drug',
               )}
+              hideCloseButton
+            />
+          )}
+          {submissionErrorMessages.length > 0 && (
+            <InlineNotification
+              kind="error"
+              lowContrast
+              className={styles.inlineNotification}
+              title={t('drugOrderNotSaved', 'The order was not saved: {{reasons}}', {
+                reasons: submissionErrorMessages.join('; '),
+                interpolation: { escapeValue: false },
+              })}
               hideCloseButton
             />
           )}

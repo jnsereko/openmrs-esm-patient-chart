@@ -29,6 +29,7 @@
   "drugAlreadyPrescribed": "Already prescribed",
   "drugAlreadyPrescribedNotificationBody": "An active or scheduled order already exists for this drug",
   "drugName": "Drug name",
+  "drugOrderNotSaved": "The order was not saved: {{reasons}}",
   "drugOrders": "Drug orders",
   "drugRequiredErrorMessage": "Drug is required",
   "drugs": "Drugs",

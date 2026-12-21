@@ -946,6 +946,25 @@ describe('DrugOrderForm - required field validation', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('lists the errors next to the save button after a failed save, and clears them as they are fixed', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    renderDrugOrderForm(createNewOrderBasketItem(), onSave);
+
+    expect(screen.queryByText(/the order was not saved/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /save order/i }));
+
+    const summary = await screen.findByText(/the order was not saved/i);
+    expect(summary).toHaveTextContent('Indication is required');
+    expect(summary).toHaveTextContent('Route is required');
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.type(screen.getByRole('textbox', { name: /indication/i }), 'Pain');
+
+    await waitFor(() => expect(screen.getByText(/the order was not saved/i)).not.toHaveTextContent('Indication'));
+  });
+
   describe('with requireDuration configured', () => {
     beforeEach(() => {
       mockUseRequireOutpatientQuantity.mockReturnValue({
