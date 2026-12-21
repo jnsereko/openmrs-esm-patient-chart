@@ -145,5 +145,7 @@
   "unpinOrder": "Unpin order",
   "updated": "Updated",
   "usingADifferentTerm": "using a different term",
-  "view": "View"
+  "view": "View",
+  "visitEndedSignAgainToSave": "The visit was ended on {{stopDatetime}}. Your orders have not been saved yet. Sign again to save them in that visit.",
+  "visitHasEnded": "This visit has ended"
 }

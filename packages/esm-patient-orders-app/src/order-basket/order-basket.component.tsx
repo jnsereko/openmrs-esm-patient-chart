@@ -6,7 +6,9 @@ import { useSWRConfig } from 'swr';
 import {
   Extension,
   ExtensionSlot,
+  formatDatetime,
   getPatientName,
+  parseDate,
   PatientBannerPatientInfo,
   PatientPhoto,
   LocationPicker,
@@ -30,7 +32,7 @@ import {
   useOrderBasket,
 } from '@openmrs/esm-patient-common-lib';
 import { type ConfigObject } from '../config-schema';
-import { type Provider, useOrderEncounterForSystemWithVisitDisabled, useProviders } from '../api/api';
+import { getVisitDates, type Provider, useOrderEncounterForSystemWithVisitDisabled, useProviders } from '../api/api';
 import GeneralOrderPanel from './general-order-type/general-order-panel.component';
 import styles from './order-basket.scss';
 
@@ -76,6 +78,8 @@ const OrderBasket: React.FC<OrderBasketProps> = ({
   } = useOrderEncounterForSystemWithVisitDisabled(patientUuid);
   const [isSavingOrders, setIsSavingOrders] = useState(false);
   const [creatingEncounterError, setCreatingEncounterError] = useState('');
+  // The visit as found when signing, if it had been ended since the basket was opened
+  const [endedVisit, setEndedVisit] = useState<Visit | null>(null);
   const { mutate: mutateOrders } = useMutatePatientOrders(patientUuid);
   const { mutate } = useSWRConfig();
 
@@ -110,11 +114,28 @@ const OrderBasket: React.FC<OrderBasketProps> = ({
     // If orderEncounterUuid is not present, then create an encounter along with the orders.
     // If orderEncounterUuid is present, then just post the orders to that encounter.
     if (!orderEncounterUuid) {
+      // The visit may have been ended since the basket was opened. Posting into it as if it were still open
+      // is rejected, because the encounter would be dated after the visit's end. So check first: if the visit
+      // has ended, say so and keep the basket. Signing again saves the orders within that ended visit.
+      const visit = endedVisit ?? visitContext;
+      if (!endedVisit && visitContext?.uuid && !visitContext.stopDatetime) {
+        try {
+          const latestVisitDates = await getVisitDates(visitContext.uuid, abortController);
+          if (latestVisitDates?.stopDatetime) {
+            setEndedVisit({ ...visitContext, ...latestVisitDates });
+            setIsSavingOrders(false);
+            return;
+          }
+        } catch (e) {
+          // The check itself failed. Carry on with the save, which reports its own errors.
+          console.error(e);
+        }
+      }
       try {
         const postedEncounter = await postOrdersOnNewEncounter(
           patientUuid,
           orderEncounterType,
-          visitContext,
+          visit,
           orderLocationUuid,
           orderer.uuid,
           abortController,
@@ -178,6 +199,7 @@ const OrderBasket: React.FC<OrderBasketProps> = ({
     return () => abortController.abort();
   }, [
     visitContext,
+    endedVisit,
     clearOrders,
     closeWorkspace,
     orderEncounterType,
@@ -292,6 +314,23 @@ const OrderBasket: React.FC<OrderBasketProps> = ({
               ))}
         </div>
         <div>
+          {endedVisit && (
+            <InlineNotification
+              kind="warning"
+              title={t('visitHasEnded', 'This visit has ended')}
+              subtitle={t(
+                'visitEndedSignAgainToSave',
+                'The visit was ended on {{stopDatetime}}. Your orders have not been saved yet. Sign again to save them in that visit.',
+                {
+                  stopDatetime: formatDatetime(parseDate(endedVisit.stopDatetime)),
+                  interpolation: { escapeValue: false },
+                },
+              )}
+              lowContrast
+              hideCloseButton
+              className={styles.inlineNotification}
+            />
+          )}
           {(creatingEncounterError || errorFetchingEncounterUuid) && (
             <InlineNotification
               kind="error"
